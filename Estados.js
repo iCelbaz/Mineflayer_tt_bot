@@ -20,7 +20,7 @@ const Item = require('prismarine-item')('1.8')
 
 const bot = mineflayer.createBot({
     host:     'localhost',
-    port:     '54651',
+    port:     '64589',
     username: 'SoyGreen_gay',
     version:  '1.8.9'
 });
@@ -145,50 +145,51 @@ async function taparse(bot, coord_origen, coord_destino){
 
 
 async function rushear_punto(bot, coord_origen, coord_destino){
-    // coordenada de origen sera, el hueco, para evitar
-    // se asume que esta mirando hacia el punto
-
-
-    // deberia dejar de shiftear y correr en dirección a la coordenada de destino
-    // aqui opcionalmente en vez de correr linea recta, se podria ocupar pathfinding goal
-
-    // pensandolo bien, es obligatorio, que el bot, corra a coordenada de destino, mientras rompe bloque, faltaria
-    // implementar eso, o utilizar funciones actuales
     await movimiento.shiftear(bot, false);
 
-
-
-
-    direccion = movimiento.determinar_direccion(coord_destino, coord_origen)
-    coord_bloque_inf = movimiento.coord_ref_cantidad(direccion, coord_origen, 1)
-    coord_bloque_sup = movimiento.coord_suma(new vec3(0,1,0), coord_bloque_inf, 1)
-
-
-
-    // Mirada continua al destino → el bot corre en esa dirección automáticamente
-    // En Minecraft, W siempre avanza hacia donde miras (yaw)
+    // Mirada continua al destino para guiar la carrera
     movimiento.mirar_cara_continuo(bot, coord_destino, movimiento.CARAS.ABAJO);
     movimiento.correr(bot, true);
 
+    // Función que cuenta bloques enteros de distancia (Distancia Manhattan), ignorando la altura (Y)
+    const calcular_distancia_cuadricula = () => {
+        let pos_actual = bot.entity.position.floored();
+        let dx = Math.abs(pos_actual.x - coord_destino.x);
+        let dz = Math.abs(pos_actual.z - coord_destino.z);
+        return dx + dz; 
+    };
 
+    let distancia_bloques = calcular_distancia_cuadricula();
 
-    
-    await inventario.picar(coord_bloque_sup, bot)
-    await inventario.picar(coord_bloque_inf, bot)
+    // BUCLE: Corre y destruye mientras la mesa de crafteo NO sea el bloque inmediatamente contiguo
+    while (distancia_bloques > 1) {
+        let pos_actual = bot.entity.position.floored();
+        let direccion = movimiento.determinar_direccion(coord_destino, pos_actual);
+        
+        // Proyección rígida usando tu matemática
+        let coord_siguiente_inf = movimiento.coord_ref_cantidad(direccion, pos_actual, 1);
+        let coord_siguiente_sup = movimiento.coord_suma(new vec3(0,1,0), coord_siguiente_inf, 1);
 
-    // falta condision de que cuando finalize cuando llega al objetivo
+        // Despejar el camino
+        await inventario.picar(coord_siguiente_sup, bot, false);
+        await inventario.picar(coord_siguiente_inf, bot, false);
+        
+        // Redundancia táctica
+        await inventario.picar(coord_siguiente_sup, bot, false);
+        await inventario.picar(coord_siguiente_inf, bot, false);
 
-    // Ahora con la tactica de vallas, va a volver a verificar si hay bloque o no
-    await inventario.picar(coord_bloque_sup, bot)
-    await inventario.picar(coord_bloque_inf, bot)
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        // Actualizar la distancia estricta
+        distancia_bloques = calcular_distancia_cuadricula();
+    }
 
+    // ==========================================
+    // FUNCIÓN DE TÉRMINO: LLEGÓ A LA MESA
+    // ==========================================
+    bot.clearControlStates(); // Suelta todas las teclas, frena en seco
+    movimiento.detener(bot);  // Deja de forzar el cuello
 
-    // condicion de que si llega a coordenada de destino pare de correr, 
-    // aparte, falta condicion, de que se asegure de que pcoar y romper se cumplan
-
-    return true
-
-
-
+    return true;
 }
 

@@ -299,6 +299,7 @@ module.exports = {
     avanzar,
     correr,
     mirar_una_vez,
-    CARAS
+    CARAS,
+    detener
     // cualquier otra funcion
 };
