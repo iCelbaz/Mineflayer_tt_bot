@@ -1,0 +1,19 @@
+{
+  "name": "mineflayer_proyecto",
+  "version": "1.0.0",
+  "description": "Bot_para_the_towers",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "minecraft-data": "^3.109.1",
+    "mineflayer": "^4.37.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "mineflayer-tool": "^1.2.0",
+    "mineflayer-web-inventory": "^1.8.5"
+  }
+}
